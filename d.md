@@ -7,6 +7,7 @@ namespace IssueManagementSystem.Application.DTOs
     // -------- Auth / User DTOs --------
     public class AuthDtos
     {
+        // Register Request DTO
         public class RegisterRequest
         {
             [JsonPropertyName("userName")]
@@ -22,6 +23,7 @@ namespace IssueManagementSystem.Application.DTOs
             public string Contact { get; set; } = null!;
         }
 
+        // Register Response DTO
         public class RegisterResponse
         {
             [JsonPropertyName("code")]
@@ -58,6 +60,7 @@ namespace IssueManagementSystem.Application.DTOs
             }
         }
 
+        // Login Request DTO
         public class LoginRequest
         {
             [JsonPropertyName("email")]
@@ -67,6 +70,7 @@ namespace IssueManagementSystem.Application.DTOs
             public string Password { get; set; } = null!;
         }
 
+        // Login Response DTO
         public class LoginResponse
         {
             [JsonPropertyName("code")]
@@ -103,6 +107,14 @@ namespace IssueManagementSystem.Application.DTOs
             }
         }
 
+        // Promote/Demote Request
+        public class ChangeUserRoleRequest
+        {
+            [JsonPropertyName("id")]
+            public long Id { get; set; }
+        }
+
+        // Promote/Demote Response
         public class PromoteResponse
         {
             [JsonPropertyName("code")]
@@ -116,6 +128,22 @@ namespace IssueManagementSystem.Application.DTOs
 
             [JsonPropertyName("timestamp")]
             public DateTime Timestamp { get; set; } = DateTime.Now;
+        }
+
+        // User List Response
+        public class UserListResponse
+        {
+            [JsonPropertyName("userName")]
+            public string UserName { get; set; } = null!;
+
+            [JsonPropertyName("email")]
+            public string Email { get; set; } = null!;
+
+            [JsonPropertyName("roleNames")]
+            public List<string>? RoleNames { get; set; }
+
+            [JsonPropertyName("contact")]
+            public string Contact { get; set; } = null!;
         }
     }
 
@@ -144,6 +172,12 @@ namespace IssueManagementSystem.Application.DTOs
 
             [JsonPropertyName("description")]
             public string Description { get; set; } = null!;
+        }
+
+        public class ChangePostStatusRequest
+        {
+            [JsonPropertyName("id")]
+            public long Id { get; set; }
         }
 
         public class PostResponse
