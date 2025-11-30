@@ -1,11 +1,10 @@
 import { Component, Input, Output, EventEmitter, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from "@angular/forms";
-import { CommentService } from "../../../core/services";
+import { CommentService, Auth } from "../../../core/services";
 import { PostComment, User } from "../../../shared";
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { Auth } from "../../../core/services";
 
 @Component({
   selector: "app-comments",
@@ -13,7 +12,7 @@ import { Auth } from "../../../core/services";
   imports: [CommonModule, ReactiveFormsModule, MatIconModule, MatButtonModule],
   templateUrl: "./comments.html",
   styleUrls: ["./comments.scss"],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.Default // default CD works without manual triggers
 })
 export class Comments implements OnInit {
   @Input() postId!: number;
@@ -33,16 +32,16 @@ export class Comments implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private authService: Auth,
     private commentService: CommentService,
+    private authService: Auth,
     private cdr: ChangeDetectorRef
   ) {
     this.addForm = this.fb.group({
-      content: ["", [Validators.required, Validators.minLength(5)]],
+      content: ["", [Validators.required, Validators.minLength(5)]]
     });
 
     this.editForm = this.fb.group({
-      content: ["", [Validators.required, Validators.minLength(5)]],
+      content: ["", [Validators.required, Validators.minLength(5)]]
     });
   }
 
@@ -52,11 +51,13 @@ export class Comments implements OnInit {
   }
 
   loadComments(): void {
+    if (!this.postId) return;
+
     this.commentService.getCommentsByPost(this.postId).subscribe({
-      next: (comments) => {
-        this.comments = this.sortCommentsByDate(comments);
+      next: (data) => {
+        this.comments = Array.isArray(data) ? data : [];
+        this.comments = this.sortCommentsByDate(this.comments);
         this.updateVisibleComments();
-        this.cdr.detectChanges();
       },
       error: (err) => console.error("Error loading comments:", err)
     });
@@ -67,24 +68,17 @@ export class Comments implements OnInit {
   }
 
   onSubmitAddComment(): void {
-    if (this.addForm.invalid || !this.postId) return;
+    if (!this.postId || this.addForm.invalid) return;
 
     this.loading = true;
 
-    this.commentService.addComment({
-      content: this.addForm.value.content,
-      postId: this.postId
-    }).subscribe({
+    this.commentService.addComment({ content: this.addForm.value.content, postId: this.postId }).subscribe({
       next: (comment) => {
-        // Create new array reference for OnPush detection
-        this.comments = [comment, ...this.comments];
-        this.comments = this.sortCommentsByDate(this.comments);
-        this.updateVisibleComments();
+        this.comments = [comment, ...this.comments]; // create new array to ensure immutability
         this.commentAdded.emit(comment);
-
         this.addForm.reset();
         this.loading = false;
-        this.cdr.detectChanges();
+        this.updateVisibleComments();
       },
       error: (err) => {
         console.error("Error adding comment:", err);
@@ -94,24 +88,18 @@ export class Comments implements OnInit {
   }
 
   onSubmitEditComment(): void {
-    if (this.editForm.invalid || !this.editingComment) return;
+    if (!this.editingComment || this.editForm.invalid) return;
 
     this.loading = true;
-    const request = { content: this.editForm.value.content };
+    const content = this.editForm.value.content;
 
-    this.commentService.updateComment(this.editingComment.id, request).subscribe({
+    this.commentService.updateComment(this.editingComment.id, { content }).subscribe({
       next: (updatedComment) => {
-        const index = this.comments.findIndex(c => c.id === updatedComment.id);
-        if (index > -1) {
-          const updated = [...this.comments];
-          updated[index] = updatedComment;
-          this.comments = updated;
-          this.updateVisibleComments();
-          this.commentUpdated.emit(updatedComment);
-          this.cancelEdit();
-        }
+        this.comments = this.comments.map(c => c.id === updatedComment.id ? updatedComment : c);
+        this.commentUpdated.emit(updatedComment);
+        this.cancelEdit();
         this.loading = false;
-        this.cdr.detectChanges();
+        this.updateVisibleComments();
       },
       error: (err) => {
         console.error("Error updating comment:", err);
@@ -127,14 +115,9 @@ export class Comments implements OnInit {
       next: () => {
         this.comments = this.comments.filter(c => c.id !== id);
         this.updateVisibleComments();
-        this.cdr.detectChanges();
       },
       error: (err) => console.error("Error deleting comment:", err)
     });
-  }
-
-  updateVisibleComments(): void {
-    this.visibleComments = this.showAllComments ? this.comments : this.comments.slice(0, 2);
   }
 
   toggleComments(): void {
@@ -142,8 +125,8 @@ export class Comments implements OnInit {
     this.updateVisibleComments();
   }
 
-  formatDate(date: string): string {
-    return new Date(date).toLocaleDateString();
+  updateVisibleComments(): void {
+    this.visibleComments = this.showAllComments ? this.comments : this.comments.slice(0, 2);
   }
 
   editComment(comment: PostComment): void {
@@ -152,25 +135,30 @@ export class Comments implements OnInit {
     this.editForm.setValue({ content: comment.content });
   }
 
-  isCreator(comment: PostComment): boolean {
-    return this.user?.id === comment.createdBy?.id;
-  }
-
   cancelEdit(): void {
     this.isEditMode = false;
     this.editingComment = null;
     this.editForm.reset();
   }
 
-  getFieldError(fieldName: string): string | null {
-    const field = this.addForm.get(fieldName) || this.editForm.get(fieldName);
-    if (!field || !field.errors || !field.touched) return null;
-    if (field.errors["required"]) return `${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)} is required`;
-    if (field.errors["minlength"]) return `${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)} must be at least ${field.errors["minlength"].requiredLength} characters`;
-    return null;
+  isCreator(comment: PostComment): boolean {
+    return this.user?.id === comment.createdBy?.id;
   }
 
   isAdmin(): boolean {
     return this.authService.isAdmin();
+  }
+
+  getFieldError(fieldName: string): string | null {
+    const field = this.addForm.get(fieldName) || this.editForm.get(fieldName);
+    if (!field || !field.errors || !field.touched) return null;
+
+    if (field.errors["required"]) return `${fieldName} is required`;
+    if (field.errors["minlength"]) return `${fieldName} must be at least ${field.errors["minlength"].requiredLength} characters`;
+    return null;
+  }
+
+  formatDate(date: string): string {
+    return new Date(date).toLocaleDateString();
   }
 }
