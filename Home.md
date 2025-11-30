@@ -1,8 +1,46 @@
+// Represents the user who created the comment (matches .NET UserResponse DTO)
+export interface CommentUser {
+  id: number;
+  username: string;
+  email: string;
+  contact: string;
+}
+
+// Represents a single comment returned from backend (.NET CommentResponse)
+export interface CommentResponse {
+  id: number;
+  postId: number;
+  createdBy: CommentUser;
+  content: string;
+  createdAt: Date; // Converted to Date in interceptor
+}
+
+// Request to create a new comment (matches .NET CreateCommentRequest)
+export interface CreateCommentRequest {
+  postId: number;
+  content: string;
+}
+
+// Request to update a comment (matches .NET UpdateCommentRequest)
+export interface UpdateCommentRequest {
+  content: string;
+}
+
+// Full API response wrapper (matches .NET Response class)
+export interface CommentApiResponse {
+  code: number;
+  message: string;
+  status: string;
+  timestamp: Date;
+
+  commentResponse?: CommentResponse | null;
+  commentResponses?: CommentResponse[] | null;
+}
 import { Component, Input, Output, EventEmitter, OnInit } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { CommentService } from "../../../core/services";
-import { CommentApiResponse, PostComment, User } from "../../../shared";
+import { CommentApiResponse, CommentResponse, PostComment, CommentUser, User } from "../../../shared";
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ChangeDetectorRef } from '@angular/core';
@@ -16,33 +54,35 @@ import { Auth } from "../../../core/services";
   styleUrls: ["./comments.scss"],
 })
 export class Comments implements OnInit {
+  
   @Input() postId!: number;
   @Output() commentAdded = new EventEmitter<PostComment>();
   @Output() commentUpdated = new EventEmitter<PostComment>();
-  
-  addForm: FormGroup;        // Form for adding a new comment
-  editForm: FormGroup;       // Form for editing a comment
+
+  addForm: FormGroup;
+  editForm: FormGroup;
+
   comments: PostComment[] = [];
   visibleComments: PostComment[] = [];
+
   loading = false;
   showAllComments = false;
+
   user: User | null = null;
-  
-  isEditMode: boolean = false;         // Flag to track edit mode
-  editingComment: PostComment | null = null; // Current comment being edited
+
+  isEditMode = false;
+  editingComment: PostComment | null = null;
 
   constructor(
     private fb: FormBuilder,
     private authService: Auth,
     private commentService: CommentService,
-    private cdr: ChangeDetectorRef 
+    private cdr: ChangeDetectorRef
   ) {
-    // Form for adding a new comment
     this.addForm = this.fb.group({
       content: ["", [Validators.required, Validators.minLength(5)]],
     });
 
-    // Form for editing a comment
     this.editForm = this.fb.group({
       content: ["", [Validators.required, Validators.minLength(5)]],
     });
@@ -53,104 +93,91 @@ export class Comments implements OnInit {
     this.user = this.authService.getCurrentUser();
   }
 
+  // ------------------------
+  // LOAD COMMENTS
+  // ------------------------
   loadComments(): void {
-  this.commentService.getCommentsByPost(this.postId).subscribe({
-    next: (data:CommentApiResponse) => {
-      // Check if we have a single comment or an array of comments
-      const commentsFromResponse = data.commentResponses || (data.commentResponse ? [data.commentResponse] : []);
-      
-      // Sort comments by date
-      this.comments = this.sortCommentsByDate(commentsFromResponse);
-      
-      // Update visible comments
-      this.updateVisibleComments();
-    },
-    error: (err) => console.error("Error loading comments:", err),
-  });
-}
+    this.commentService.getCommentsByPost(this.postId).subscribe({
+      next: (data: CommentApiResponse) => {
+        const rawComments: CommentResponse[] =
+          data.commentResponses ||
+          (data.commentResponse ? [data.commentResponse] : []);
 
-  
+        // Convert CommentResponse → PostComment
+        this.comments = rawComments.map(c => this.mapComment(c));
 
-  
-
-sortCommentsByDate(comments: PostComment[] | null | undefined): PostComment[] {
-  // Ensure comments is an array before sorting
-  if (!Array.isArray(comments)) {
-    console.warn('sortCommentsByDate: Expected an array, received:', comments);
-    return [];
+        this.comments = this.sortCommentsByDate(this.comments);
+        this.updateVisibleComments();
+      },
+      error: (err) => console.error("Error loading comments:", err),
+    });
   }
 
-  return comments.sort((a, b) => {
-    const dateA = new Date(a.createdAt).getTime();
-    const dateB = new Date(b.createdAt).getTime();
-    return dateB - dateA; // Descending order (latest first)
-  });
-}
+  // ------------------------
+  // MAPPING .NET RESPONSE → ANGULAR INTERFACE
+  // ------------------------
+  mapComment(dto: CommentResponse): PostComment {
+    return {
+      id: dto.id,
+      postId: dto.postId,
+      content: dto.content,
+      createdAt: new Date(dto.createdAt),
+      createdBy: {
+        id: dto.createdBy.id,
+        username: dto.createdBy.username,
+        email: dto.createdBy.email,
+        contact: dto.createdBy.contact
+      }
+    };
+  }
 
-
-
-  // onSubmitAddComment(): void {
-  //   if (this.addForm.invalid || !this.postId) return;
-
-  //   this.loading = true;
-
-  //   this.commentService
-  //     .addComment({
-  //       content: this.addForm.value.content,
-  //       postId: this.postId,
-  //     })
-  //     .subscribe({
-  //       next: (comment) => {
-  //         this.comments.push(comment);
-  //         this.commentAdded.emit(comment);
-  //         this.addForm.reset();
-  //         this.loading = false;
-  //         this.updateVisibleComments();
-  //         this.cdr.markForCheck(); // Trigger change detection
-  //       },
-  //       error: (err) => {
-  //         console.error("Error adding comment:", err);
-  //         this.loading = false;
-  //       },
-  //     });
-  // }
-  onSubmitAddComment(): void {
-  if (this.addForm.invalid || !this.postId) return;
-
-  this.loading = true;
-
-  this.commentService
-    .addComment({
-      content: this.addForm.value.content,
-      postId: this.postId,
-    })
-    .subscribe({
-      next: (comment) => {
-        // Add the new comment to the top of the array
-        this.comments.unshift(comment);
-
-        // Sort comments by createdAt to ensure the newest comment is on top
-        this.comments = this.sortCommentsByDate(this.comments);
-
-        // Emit the newly added comment to parent
-        this.commentAdded.emit(comment);
-
-        // Reset the form and stop loading
-        this.addForm.reset();
-        this.loading = false;
-
-        // Update the visible comments based on current filter
-        this.updateVisibleComments();
-        this.cdr.markForCheck(); // Trigger change detection
-      },
-      error: (err) => {
-        console.error("Error adding comment:", err);
-        this.loading = false;
-      },
+  // ------------------------
+  // SORT COMMENTS
+  // ------------------------
+  sortCommentsByDate(comments: PostComment[]): PostComment[] {
+    return comments.sort((a, b) => {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-}
+  }
 
+  // ------------------------
+  // ADD COMMENT
+  // ------------------------
+  onSubmitAddComment(): void {
+    if (this.addForm.invalid || !this.postId) return;
 
+    this.loading = true;
+
+    this.commentService
+      .addComment({
+        content: this.addForm.value.content,
+        postId: this.postId,
+      })
+      .subscribe({
+        next: (dto: CommentResponse) => {
+          const newComment = this.mapComment(dto);
+
+          this.comments.unshift(newComment);
+          this.comments = this.sortCommentsByDate(this.comments);
+
+          this.commentAdded.emit(newComment);
+
+          this.addForm.reset();
+          this.loading = false;
+
+          this.updateVisibleComments();
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          console.error("Error adding comment:", err);
+          this.loading = false;
+        },
+      });
+  }
+
+  // ------------------------
+  // EDIT COMMENT
+  // ------------------------
   onSubmitEditComment(): void {
     if (this.editForm.invalid || !this.editingComment) return;
 
@@ -159,14 +186,17 @@ sortCommentsByDate(comments: PostComment[] | null | undefined): PostComment[] {
     this.commentService
       .updateComment(this.editingComment.id, { content: this.editForm.value.content })
       .subscribe({
-        next: (updatedComment) => {
-          const index = this.comments.findIndex(c => c.id === updatedComment.id);
-          if (index > -1) {
-            this.comments[index] = updatedComment;
-            this.commentUpdated.emit(updatedComment); // Emit the updated comment
-            this.cancelEdit();
-            this.loadComments()
+        next: (dto: CommentResponse) => {
+          const updated = this.mapComment(dto);
+
+          const idx = this.comments.findIndex(c => c.id === updated.id);
+          if (idx > -1) {
+            this.comments[idx] = updated;
+            this.commentUpdated.emit(updated);
           }
+
+          this.cancelEdit();
+          this.loadComments();
           this.loading = false;
         },
         error: (err) => {
@@ -176,11 +206,14 @@ sortCommentsByDate(comments: PostComment[] | null | undefined): PostComment[] {
       });
   }
 
+  // ------------------------
+  // DELETE COMMENT
+  // ------------------------
   deleteComment(id: number): void {
     if (confirm("Are you sure you want to delete this comment?")) {
       this.commentService.deleteComment(id).subscribe({
         next: () => {
-          this.comments = this.comments.filter((c) => c.id !== id);
+          this.comments = this.comments.filter(c => c.id !== id);
           this.updateVisibleComments();
         },
         error: (err) => console.error("Error deleting comment:", err),
@@ -188,56 +221,55 @@ sortCommentsByDate(comments: PostComment[] | null | undefined): PostComment[] {
     }
   }
 
+  // ------------------------
+  // UI HELPERS
+  // ------------------------
   updateVisibleComments(): void {
-  this.visibleComments = this.showAllComments ? this.comments : this.comments.slice(0, 2);
-}
-
+    this.visibleComments = this.showAllComments
+      ? this.comments
+      : this.comments.slice(0, 2);
+  }
 
   toggleComments(): void {
     this.showAllComments = !this.showAllComments;
     this.updateVisibleComments();
   }
 
-  formatDate(date: string): string {
-    return new Date(date).toLocaleDateString();
-  }
-
-  // Start editing a comment
   editComment(comment: PostComment): void {
     this.isEditMode = true;
     this.editingComment = comment;
     this.editForm.setValue({ content: comment.content });
   }
 
-  isCreator(comment: PostComment): boolean {
-    return !!(this.user && comment.createdBy.id === this.user.id);
-  }
-
-
-
-  // Cancel the edit mode
   cancelEdit(): void {
     this.isEditMode = false;
     this.editingComment = null;
     this.editForm.reset();
   }
 
-  getFieldError(fieldName: string): string | null {
-    const field = this.addForm.get(fieldName) || this.editForm.get(fieldName);
-    if (!field || !field.errors || !field.touched) return null;
-
-    if (field.errors["required"]) return `${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)} is required`;
-    if (field.errors["minlength"])
-      return `${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)} must be at least ${field.errors["minlength"].requiredLength} characters`;
-
-    return null;
+  isCreator(c: PostComment): boolean {
+    return !!(this.user && c.createdBy.id === this.user.id);
   }
 
   isAdmin(): boolean {
     return this.authService.isAdmin();
   }
+
+  getFieldError(fieldName: string): string | null {
+    const field = this.addForm.get(fieldName) || this.editForm.get(fieldName);
+    if (!field || !field.errors || !field.touched) return null;
+
+    if (field.errors["required"]) return `${fieldName} is required`;
+    if (field.errors["minlength"])
+      return `${fieldName} must be at least ${field.errors["minlength"].requiredLength} characters`;
+
+    return null;
+  }
 }
+
 <div class="comments-container">
+
+  <!-- ADD COMMENT FORM -->
   <form [formGroup]="addForm" (ngSubmit)="onSubmitAddComment()" class="add-comment-form">
     <div class="form-group">
       <textarea
@@ -247,6 +279,7 @@ sortCommentsByDate(comments: PostComment[] | null | undefined): PostComment[] {
         rows="1"
         class="form-input"
       ></textarea>
+
       <span class="error-text" *ngIf="getFieldError('content')">
         {{ getFieldError('content') }}
       </span>
@@ -261,236 +294,91 @@ sortCommentsByDate(comments: PostComment[] | null | undefined): PostComment[] {
     </button>
   </form>
 
-  <!-- Comments List -->
+  <!-- COMMENTS LIST -->
   <div class="comments-list">
     <div *ngIf="comments.length > 0">
+
       <div *ngFor="let comment of visibleComments" class="comment-item">
+
+        <!-- COMMENT HEADER -->
         <div class="comment-header">
           <mat-icon>account_circle</mat-icon>
+
           <div class="comment-author">
-            <span>{{comment.createdBy.username || 'Anonymous' }}</span>
+            <span>{{ comment.createdBy?.username || 'Unknown User' }}</span>
           </div>
         </div>
 
-        <!-- Display comment content or show edit form if in edit mode -->
-        <div *ngIf="!isEditMode || editingComment?.id !== comment.id" class="comment-content">
+        <!-- COMMENT CONTENT -->
+        <div *ngIf="!isEditMode || editingComment?.commentId !== comment.commentId"
+             class="comment-content">
           {{ comment.content }}
         </div>
 
-        <!-- Edit Comment Form -->
-        <div *ngIf="isEditMode && editingComment?.id === comment.id">
+        <!-- EDIT MODE -->
+        <div *ngIf="isEditMode && editingComment?.commentId === comment.commentId">
           <form [formGroup]="editForm" (ngSubmit)="onSubmitEditComment()">
+
             <textarea
               formControlName="content"
-              placeholder="Edit your comment..."
               rows="1"
               class="form-input"
+              placeholder="Edit your comment..."
             ></textarea>
+
             <span class="error-text" *ngIf="getFieldError('content')">
               {{ getFieldError('content') }}
             </span>
 
-            <button
-              type="submit"
-              [disabled]="editForm.invalid || loading"
-              class="btn btn-primary"
-            >
+            <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || loading">
               {{ loading ? 'Updating...' : 'Update' }}
             </button>
 
-            <button
-              type="button"
-              (click)="cancelEdit()"
-              class="btn btn-secondary"
-            >
+            <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
               Cancel
             </button>
           </form>
         </div>
 
-        <!-- Comment Footer -->
+        <!-- FOOTER -->
         <div class="comment-meta">
           <span class="comment-time">{{ comment.createdAt }}</span>
-          
-          <!-- Edit and Delete Buttons -->
+
           <div class="comment-actions">
-            <button *ngIf="!isEditMode && isCreator(comment)" (click)="editComment(comment)" class="btn-edit">
+
+            <!-- EDIT BUTTON -->
+            <button
+              *ngIf="!isEditMode && isCreator(comment)"
+              (click)="editComment(comment)"
+              class="btn-edit"
+            >
               <mat-icon>edit</mat-icon>
             </button>
-            <button *ngIf="isCreator(comment) || isAdmin()" (click)="deleteComment(comment.id)" class="btn-delete">
+
+            <!-- DELETE BUTTON -->
+            <button
+              *ngIf="isCreator(comment) || isAdmin()"
+              (click)="deleteComment(comment.commentId)"
+              class="btn-delete"
+            >
               <mat-icon>delete</mat-icon>
             </button>
+
           </div>
         </div>
+
       </div>
 
-      <!-- See More/Less Comments Button -->
+      <!-- SEE MORE / SEE LESS BUTTON -->
       <button *ngIf="comments.length > 2" (click)="toggleComments()" class="see-more-btn">
         {{ showAllComments ? 'See less comments' : 'See more comments' }}
       </button>
+
     </div>
 
+    <!-- NO COMMENTS -->
     <p *ngIf="comments.length === 0" class="no-comments">
       No comments yet. Be the first to comment!
     </p>
   </div>
 </div>
-// Represents a user (creator) of a comment
-export interface CommentUser {
-  id: number;
-  username: string;
-  email: string;
-  contact: string;
-}
-
-// Represents a single comment
-export interface PostComment {
-  id: number;         // Comment ID
-  postId: number;     // Associated post ID
-  createdBy: CommentUser;  // Author of the comment (User object)
-  content: string;    // Content of the comment
-  createdAt: Date;    // Creation date of the comment (Converted to Date object)
-}
-
-// Request to create a new comment
-export interface CreateCommentRequest {
-  content: string;
-  postId: number;
-}
-
-// Request to update an existing comment
-export interface UpdateCommentRequest {
-  content: string;
-}
-
-// This interface models the response returned from the backend
-export interface CommentResponse {
-  id: number;           // Comment ID (long in the backend, but it's safe to use number in TypeScript)
-  postId: number;       // Associated post ID (long in the backend)
-  createdBy: CommentUser;  // User object for the creator of the comment
-  content: string;      // Content of the comment
-  createdAt: Date;    // Created at (ISO string format from the API)
-}
-
-// The response that contains either a single comment or an array of comments
-export interface CommentApiResponse {
-  code: number;              // Status code (200, 500, etc.)
-  message: string;           // Message related to the response
-  status: string;            // Response status (e.g., "Success")
-  timestamp: Date;         // Timestamp of the response
-  commentResponse?: CommentResponse | null;  // A single comment (optional)
-  commentResponses?: CommentResponse[] | null;  // Multiple comments (optional)
-}
-using System.Text.Json.Serialization;
-using System;
-
-namespace IssueManagementSystem.Application.DTOs
-{
-    public class CommentDtos
-    {
-        // Represents user data for createdBy field
-        public class UserResponse
-        {
-            [JsonPropertyName("id")]
-            public int Id { get; set; }
-
-            [JsonPropertyName("username")]
-            public string Username { get; set; } = null!;
-
-            [JsonPropertyName("email")]
-            public string Email { get; set; } = null!;
-
-            [JsonPropertyName("contact")]
-            public string Contact { get; set; } = null!;
-        }
-
-        // CreateCommentRequest is unchanged, no changes needed
-        public class CreateCommentRequest
-        {
-            [JsonPropertyName("postId")]
-            public int PostId { get; set; }
-
-            [JsonPropertyName("content")]
-            public string Content { get; set; } = null!;
-        }
-
-        // UpdateCommentRequest is unchanged
-        public class UpdateCommentRequest
-        {
-            [JsonPropertyName("content")]
-            public string Content { get; set; } = null!;
-        }
-
-        // CommentResponse now includes a UserResponse for createdBy
-        public class CommentResponse
-        {
-            [JsonPropertyName("id")]
-            public long Id { get; set; }
-
-            [JsonPropertyName("postId")]
-            public long PostId { get; set; }
-
-            [JsonPropertyName("createdBy")]
-            public UserResponse CreatedBy { get; set; } = null!;  // Updated to include UserResponse
-
-            [JsonPropertyName("content")]
-            public string Content { get; set; } = null!;
-
-            [JsonPropertyName("createdAt")]
-            public DateTime CreatedAt { get; set; }
-        }
-
-        // Response class to return comments and user data
-        public class Response
-        {
-            [JsonPropertyName("code")]
-            public int Code { get; set; }
-
-            [JsonPropertyName("message")]
-            public string Message { get; set; } = null!;
-
-            [JsonPropertyName("status")]
-            public string Status { get; set; } = null!;
-
-            [JsonPropertyName("timestamp")]
-            public DateTime Timestamp { get; set; } = DateTime.Now;
-
-            [JsonPropertyName("commentResponse")]
-            public CommentResponse? CommentResponse { get; set; }
-
-            [JsonPropertyName("commentResponses")]
-            public List<CommentResponse>? CommentResponses { get; set; }
-
-            // Constructor for a single comment response
-            public Response(int code, string message, string status, DateTime timestamp, CommentResponse commentResponse)
-            {
-                Code = code;
-                Message = message;
-                Status = status;
-                Timestamp = timestamp;
-                CommentResponse = commentResponse;
-                CommentResponses = null;
-            }
-
-            // Constructor for a list of comment responses
-            public Response(int code, string message, string status, DateTime timestamp, List<CommentResponse> commentResponses)
-            {
-                Code = code;
-                Message = message;
-                Status = status;
-                Timestamp = timestamp;
-                CommentResponses = commentResponses;
-                CommentResponse = null;
-            }
-
-            // Constructor for a generic response without comment
-            public Response(int code, string message, string status, DateTime timestamp)
-            {
-                Code = code;
-                Message = message;
-                Status = status;
-                Timestamp = timestamp;
-            }
-        }
-    }
-}
