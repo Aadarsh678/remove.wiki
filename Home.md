@@ -1,146 +1,524 @@
-import { Injectable } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { BehaviorSubject, Observable } from "rxjs";
-import { tap } from "rxjs/operators";
-import { User, AuthResponse, UserRole } from "../../shared/models";
-
-@Injectable({
-  providedIn: "root",
-})
-export class Auth {
-  private apiUrl = "http://localhost:7251/api/Auth";
-  private currentUserSubject = new BehaviorSubject<User | null>(null);
-  public currentUser$ = this.currentUserSubject.asObservable();
-
-  constructor(private http: HttpClient) {
-    this.loadStoredUser();
-  }
-
-  private loadStoredUser(): void {
-    const stored = localStorage.getItem("currentUser");
-    if (stored) {
-      const user = JSON.parse(stored) as User;
-      this.currentUserSubject.next(user);
-    }
-  }
-
-  private storeCredentials(email: string, password: string): void {
-    const credentials = btoa(`${email}:${password}`);
-    localStorage.setItem("basicAuth", credentials);
-    localStorage.setItem("userEmail", email);
-  }
-
-  private clearCredentials(): void {
-    localStorage.removeItem("basicAuth");
-    localStorage.removeItem("userEmail");
-  }
-
-  register(username: string, email: string, password: string, contact: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, { username, email, password, contact }).pipe(
-      tap(response => this.setUserAfterAuth(response, email, password))
-    );
-  }
-
-  login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { email, password }).pipe(
-      tap(response => this.setUserAfterAuth(response, email, password))
-    );
-  }
-
-  logout(): void {
-    localStorage.removeItem("userId");
-    localStorage.removeItem("currentUser");
-    this.clearCredentials();
-    this.currentUserSubject.next(null);
-  }
-
-  private setUserAfterAuth(user: AuthResponse, email: string, password: string): void {
-    const normalizedUser = this.normalizeUserRole(user);
-    localStorage.setItem("userId", user.id.toString());
-    localStorage.setItem("currentUser", JSON.stringify(normalizedUser));
-    this.storeCredentials(email, password);
-    this.currentUserSubject.next(normalizedUser);
-  }
-
-  /** Normalize role from backend (Java or .NET) */
-  private normalizeUserRole(user: AuthResponse): User {
-    const roles: UserRole[] = [];
-
-    if (user.roleNames && Array.isArray(user.roleNames)) {
-      // Dotnet backend
-      roles.push(...user.roleNames.map(r => r as UserRole));
-    } else if (user.role) {
-      // Java backend
-      roles.push(user.role as UserRole);
-    }
-
-    const normalizedUser: User = {
-      id: user.id,
-      userName: user.userName ?? "",
-      email: user.email ?? "",
-      contact: user.contact ?? "",
-      role: roles.length === 1 ? roles[0] : roles, // single enum if only 1 role
-    };
-
-    console.log("Normalized User:", normalizedUser);
-    return normalizedUser;
-  }
-
-  getCurrentUser(): User | null {
-    return this.currentUserSubject.value;
-  }
-
-  getCurrentUserId(): number | null {
-    return this.currentUserSubject.value?.id || null;
-  }
-
-  isAuthenticated(): boolean {
-    return !!this.currentUserSubject.value;
-  }
-
-  isAdmin(): boolean {
-    const user = this.currentUserSubject.value;
-    if (!user) return false;
-
-    if (Array.isArray(user.role)) {
-      return user.role.includes(UserRole.ADMIN) || user.role.includes(UserRole.SUPERADMIN);
-    }
-    return user.role === UserRole.ADMIN || user.role === UserRole.SUPERADMIN;
-  }
-
-  isSuperAdmin(): boolean {
-    const user = this.currentUserSubject.value;
-    if (!user) return false;
-
-    if (Array.isArray(user.role)) {
-      return user.role.includes(UserRole.SUPERADMIN);
-    }
-    return user.role === UserRole.SUPERADMIN;
-  }
-}
-
-
-
-
-export enum UserRole {
-  USER = "USER",
-  ADMIN = "ADMIN",
-  SUPERADMIN = "SUPERADMIN",
-}
-
-export interface User {
-  id: number;
-  userName: string;
-  email: string;
-  role: UserRole | UserRole[]; // single enum (dotnet) or array (java)
-  contact: string;
-}
-
-export interface AuthResponse {
-  id: number;
-  userName: string;
-  email: string;
-  role?: UserRole | string;      // Java backend might use this
-  roleNames?: string[];           // Dotnet backend uses this
-  contact?: string;
-}
+debug_node.mjs:18274 Angular is running in development mode.
+login.ts:36   POST http://localhost:7251/api/Auth/login net::ERR_EMPTY_RESPONSE
+scheduleTask @ zone.js:2182
+scheduleTask @ zone.js:417
+onScheduleTask @ debug_node.mjs:7511
+scheduleTask @ zone.js:411
+onScheduleTask @ zone.js:273
+scheduleTask @ zone.js:411
+scheduleTask @ zone.js:207
+scheduleMacroTask @ zone.js:230
+scheduleMacroTaskWithCurrentZone @ zone.js:723
+(anonymous) @ zone.js:2221
+proto.<computed> @ zone.js:1038
+(anonymous) @ module.mjs:2769
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ catchError.js:9
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ catchError.js:9
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ finalize.js:5
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ finalize.js:5
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+doInnerSub @ mergeInternals.js:19
+outerNext @ mergeInternals.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+mergeInternals @ mergeInternals.js:53
+(anonymous) @ mergeMap.js:14
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ filter.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ tap.js:15
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+onSubmit @ login.ts:36
+Login_Template_form_ngSubmit_4_listener @ login.html:5
+executeListenerWithErrorHandling @ debug_node.mjs:14112
+wrapListenerIn_markDirtyAndPreventDefault @ debug_node.mjs:14095
+ConsumerObserver2.next @ Subscriber.js:96
+Subscriber2._next @ Subscriber.js:63
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ Subject.js:41
+errorContext @ errorContext.js:19
+Subject2.next @ Subject.js:31
+emit @ debug_node.mjs:7386
+onSubmit @ forms.mjs:5683
+FormGroupDirective_submit_HostBindingHandler @ forms.mjs:5777
+executeListenerWithErrorHandling @ debug_node.mjs:14112
+wrapListenerIn_markDirtyAndPreventDefault @ debug_node.mjs:14095
+(anonymous) @ dom_renderer.mjs:746
+invokeTask @ zone.js:431
+(anonymous) @ debug_node.mjs:7516
+onInvokeTask @ debug_node.mjs:7516
+invokeTask @ zone.js:430
+onInvokeTask @ debug_node.mjs:7841
+invokeTask @ zone.js:430
+runTask @ zone.js:161
+invokeTask @ zone.js:515
+invokeTask @ zone.js:1141
+globalCallback @ zone.js:1172
+globalZoneAwareCallback @ zone.js:1205
+Zone - HTMLFormElement.addEventListener:submit
+onScheduleTask @ debug_node.mjs:7510
+scheduleTask @ zone.js:411
+onScheduleTask @ zone.js:273
+scheduleTask @ zone.js:411
+scheduleTask @ zone.js:207
+scheduleEventTask @ zone.js:233
+(anonymous) @ zone.js:1498
+addEventListener @ dom_renderer.mjs:40
+addEventListener @ dom_renderer.mjs:112
+listen @ dom_renderer.mjs:728
+listenToDomEvent @ debug_node.mjs:14179
+listenerInternal @ debug_node.mjs:25656
+ɵɵlistener @ debug_node.mjs:25594
+FormGroupDirective_HostBindings @ forms.mjs:5776
+invokeHostBindingsInCreationMode @ debug_node.mjs:9337
+invokeDirectivesHostBindings @ debug_node.mjs:9320
+createDirectivesInstances @ debug_node.mjs:9072
+ɵɵelementStart @ debug_node.mjs:23396
+Login_Template @ login.html:5
+executeTemplate @ debug_node.mjs:9056
+renderView @ debug_node.mjs:9678
+renderComponent @ debug_node.mjs:9623
+renderChildComponents @ debug_node.mjs:9726
+renderView @ debug_node.mjs:9706
+create @ debug_node.mjs:14630
+createComponent @ debug_node.mjs:15004
+activateWith @ router2.mjs:2787
+activateRoutes @ router2.mjs:3275
+(anonymous) @ router2.mjs:3231
+activateChildRoutes @ router2.mjs:3230
+activateRoutes @ router2.mjs:3281
+(anonymous) @ router2.mjs:3231
+activateChildRoutes @ router2.mjs:3230
+activate @ router2.mjs:3141
+(anonymous) @ router2.mjs:3120
+(anonymous) @ map.js:7
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ tap.js:18
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ map.js:7
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ map.js:7
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ map.js:7
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ take.js:12
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ defaultIfEmpty.js:11
+OperatorSubscriber2._this._complete @ OperatorSubscriber.js:38
+Subscriber2.complete @ Subscriber.js:52
+(anonymous) @ innerFrom.js:53
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ defaultIfEmpty.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ take.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ map.js:7
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ tap.js:18
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ tap.js:18
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ mergeInternals.js:25
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ mergeInternals.js:25
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+doInnerSub @ mergeInternals.js:19
+outerNext @ mergeInternals.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ takeLast.js:18
+OperatorSubscriber2._this._complete @ OperatorSubscriber.js:38
+Subscriber2.complete @ Subscriber.js:52
+(anonymous) @ tap.js:23
+OperatorSubscriber2._this._complete @ OperatorSubscriber.js:38
+Subscriber2.complete @ Subscriber.js:52
+checkComplete @ mergeInternals.js:11
+(anonymous) @ mergeInternals.js:55
+OperatorSubscriber2._this._complete @ OperatorSubscriber.js:38
+Subscriber2.complete @ Subscriber.js:52
+(anonymous) @ innerFrom.js:87
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+mergeInternals @ mergeInternals.js:53
+(anonymous) @ mergeMap.js:14
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ tap.js:15
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ takeLast.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+mergeInternals @ mergeInternals.js:53
+(anonymous) @ mergeMap.js:14
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+doInnerSub @ mergeInternals.js:19
+outerNext @ mergeInternals.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+mergeInternals @ mergeInternals.js:53
+(anonymous) @ mergeMap.js:14
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ tap.js:15
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ tap.js:18
+Zone - Promise.then
+onScheduleTask @ debug_node.mjs:7510
+scheduleTask @ zone.js:411
+onScheduleTask @ zone.js:273
+scheduleTask @ zone.js:411
+scheduleTask @ zone.js:207
+scheduleMicroTask @ zone.js:227
+scheduleResolveOrReject @ zone.js:2527
+then @ zone.js:2732
+(anonymous) @ innerFrom.js:59
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+mergeInternals @ mergeInternals.js:53
+(anonymous) @ mergeMap.js:14
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ tap.js:15
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ tap.js:15
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+mergeInternals @ mergeInternals.js:53
+(anonymous) @ mergeMap.js:14
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ tap.js:15
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ filter.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ tap.js:15
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ take.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ takeUntil.js:8
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ tap.js:15
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ takeUntil.js:8
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ finalize.js:5
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ catchError.js:9
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ filter.js:6
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ Subject.js:41
+errorContext @ errorContext.js:19
+Subject2.next @ Subject.js:31
+BehaviorSubject2.next @ BehaviorSubject.js:31
+(anonymous) @ router2.mjs:4791
+untracked @ effect.mjs:109
+untracked2 @ resource.mjs:93
+handleNavigationRequest @ router2.mjs:4790
+scheduleNavigation @ router2.mjs:6078
+navigateToSyncWithBrowser @ router2.mjs:5781
+initialNavigation @ router2.mjs:5733
+(anonymous) @ router_module.mjs:1261
+(anonymous) @ debug_node.mjs:20724
+_loadComponent @ debug_node.mjs:20724
+(anonymous) @ debug_node.mjs:20517
+invoke @ zone.js:398
+onInvoke @ debug_node.mjs:7854
+invoke @ zone.js:397
+run @ zone.js:113
+run @ debug_node.mjs:7700
+bootstrapImpl @ debug_node.mjs:20477
+bootstrap @ debug_node.mjs:20473
+(anonymous) @ core.mjs:960
+invoke @ zone.js:398
+onInvoke @ debug_node.mjs:7854
+invoke @ zone.js:397
+run @ zone.js:113
+(anonymous) @ zone.js:2537
+invokeTask @ zone.js:431
+(anonymous) @ debug_node.mjs:7516
+onInvokeTask @ debug_node.mjs:7516
+invokeTask @ zone.js:430
+onInvokeTask @ debug_node.mjs:7841
+invokeTask @ zone.js:430
+runTask @ zone.js:161
+drainMicroTaskQueue @ zone.js:612
+Zone - Promise.then
+onScheduleTask @ debug_node.mjs:7510
+scheduleTask @ zone.js:411
+onScheduleTask @ zone.js:273
+scheduleTask @ zone.js:411
+scheduleTask @ zone.js:207
+scheduleMicroTask @ zone.js:227
+scheduleResolveOrReject @ zone.js:2527
+then @ zone.js:2732
+(anonymous) @ core.mjs:941
+_callAndReportToErrorHandler @ core.mjs:1002
+(anonymous) @ core.mjs:935
+invoke @ zone.js:398
+onInvoke @ debug_node.mjs:7854
+invoke @ zone.js:397
+run @ zone.js:113
+run @ debug_node.mjs:7700
+bootstrap @ core.mjs:894
+internalCreateApplication @ core.mjs:2656
+bootstrapApplication @ browser.mjs:411
+(anonymous) @ main.ts:12
+[NEW] Explain Console errors by using Copilot in Edge: click
+         
+         to explain an error. 
+        Learn more
+        Don't show again
