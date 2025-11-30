@@ -1,70 +1,402 @@
-import { Injectable } from '@angular/core';
-import {
-  HttpEvent,
-  HttpHandler,
-  HttpInterceptor,
-  HttpRequest,
-  HttpResponse,
-  HttpErrorResponse
-} from '@angular/common/http';
-import { Observable, map, catchError, throwError } from 'rxjs';
+debug_node.mjs:18274 Angular is running in development mode.
+posts:1  Access to XMLHttpRequest at 'http://localhost:8080/api/Post/user' from origin 'http://localhost:4200' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+list.ts:46  HttpErrorResponse {headers: _HttpHeaders, status: 0, statusText: 'Unknown Error', url: 'http://localhost:8080/api/Post/user', ok: false, …}
+error @ list.ts:46
+ConsumerObserver2.error @ Subscriber.js:107
+Subscriber2._error @ Subscriber.js:67
+Subscriber2.error @ Subscriber.js:43
+Subscriber2._error @ Subscriber.js:67
+Subscriber2.error @ Subscriber.js:43
+Subscriber2._error @ Subscriber.js:67
+Subscriber2.error @ Subscriber.js:43
+Subscriber2._error @ Subscriber.js:67
+Subscriber2.error @ Subscriber.js:43
+init @ throwError.js:5
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ catchError.js:14
+OperatorSubscriber2._this._error @ OperatorSubscriber.js:25
+Subscriber2.error @ Subscriber.js:43
+init @ throwError.js:5
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ catchError.js:14
+OperatorSubscriber2._this._error @ OperatorSubscriber.js:25
+Subscriber2.error @ Subscriber.js:43
+Subscriber2._error @ Subscriber.js:67
+Subscriber2.error @ Subscriber.js:43
+Subscriber2._error @ Subscriber.js:67
+Subscriber2.error @ Subscriber.js:43
+onError @ module.mjs:2688
+invokeTask @ zone.js:431
+(anonymous) @ debug_node.mjs:7516
+onInvokeTask @ debug_node.mjs:7516
+invokeTask @ zone.js:430
+onInvokeTask @ debug_node.mjs:7841
+invokeTask @ zone.js:430
+runTask @ zone.js:161
+invokeTask @ zone.js:515
+invokeTask @ zone.js:1141
+globalCallback @ zone.js:1172
+globalZoneAwareCallback @ zone.js:1205
+Zone - XMLHttpRequest.addEventListener:error
+onScheduleTask @ debug_node.mjs:7510
+scheduleTask @ zone.js:411
+onScheduleTask @ zone.js:273
+scheduleTask @ zone.js:411
+scheduleTask @ zone.js:207
+scheduleEventTask @ zone.js:233
+(anonymous) @ zone.js:1498
+(anonymous) @ module.mjs:2756
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ catchError.js:9
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ catchError.js:9
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ finalize.js:5
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ finalize.js:5
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+doInnerSub @ mergeInternals.js:19
+outerNext @ mergeInternals.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+mergeInternals @ mergeInternals.js:53
+(anonymous) @ mergeMap.js:14
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ filter.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+loadPosts @ list.ts:40
+(anonymous) @ list.ts:31
+ConsumerObserver2.next @ Subscriber.js:96
+Subscriber2._next @ Subscriber.js:63
+Subscriber2.next @ Subscriber.js:34
+BehaviorSubject2._subscribe @ BehaviorSubject.js:19
+Observable2._trySubscribe @ Observable.js:38
+Subject2._trySubscribe @ Subject.js:95
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+ngOnInit @ list.ts:28
+callHookInternal @ debug_node.mjs:860
+callHook @ debug_node.mjs:887
+callHooks @ debug_node.mjs:841
+executeInitAndCheckHooks @ debug_node.mjs:791
+refreshView @ debug_node.mjs:10107
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewIfAttached @ debug_node.mjs:10272
+detectChangesInEmbeddedViews @ debug_node.mjs:10229
+refreshView @ debug_node.mjs:10121
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewIfAttached @ debug_node.mjs:10272
+detectChangesInComponent @ debug_node.mjs:10260
+detectChangesInChildComponents @ debug_node.mjs:10338
+refreshView @ debug_node.mjs:10147
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewIfAttached @ debug_node.mjs:10272
+detectChangesInEmbeddedViews @ debug_node.mjs:10229
+refreshView @ debug_node.mjs:10121
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewIfAttached @ debug_node.mjs:10272
+detectChangesInComponent @ debug_node.mjs:10260
+detectChangesInChildComponents @ debug_node.mjs:10338
+refreshView @ debug_node.mjs:10147
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewWhileDirty @ debug_node.mjs:10001
+detectChangesInternal @ debug_node.mjs:9989
+synchronizeOnce @ debug_node.mjs:20631
+synchronize @ debug_node.mjs:20590
+tickImpl @ debug_node.mjs:20563
+_tick @ debug_node.mjs:20552
+(anonymous) @ debug_node.mjs:30742
+invoke @ zone.js:398
+onInvoke @ debug_node.mjs:7854
+invoke @ zone.js:397
+run @ zone.js:113
+run @ debug_node.mjs:7700
+next @ debug_node.mjs:30739
+ConsumerObserver2.next @ Subscriber.js:96
+Subscriber2._next @ Subscriber.js:63
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ Subject.js:41
+errorContext @ errorContext.js:19
+Subject2.next @ Subject.js:31
+emit @ debug_node.mjs:7386
+checkStable @ debug_node.mjs:7768
+onHasTask @ debug_node.mjs:7882
+hasTask @ zone.js:451
+_updateTaskCount @ zone.js:471
+_updateTaskCount @ zone.js:266
+runTask @ zone.js:179
+drainMicroTaskQueue @ zone.js:612
+Promise.then
+nativeScheduleMicroTask @ zone.js:588
+scheduleMicroTask @ zone.js:599
+scheduleTask @ zone.js:420
+onScheduleTask @ debug_node.mjs:7511
+scheduleTask @ zone.js:411
+onScheduleTask @ zone.js:273
+scheduleTask @ zone.js:411
+scheduleTask @ zone.js:207
+scheduleMicroTask @ zone.js:227
+scheduleResolveOrReject @ zone.js:2527
+then @ zone.js:2732
+runInitializers @ debug_node.mjs:20175
+(anonymous) @ core.mjs:939
+_callAndReportToErrorHandler @ core.mjs:1002
+(anonymous) @ core.mjs:935
+invoke @ zone.js:398
+onInvoke @ debug_node.mjs:7854
+invoke @ zone.js:397
+run @ zone.js:113
+run @ debug_node.mjs:7700
+bootstrap @ core.mjs:894
+internalCreateApplication @ core.mjs:2656
+bootstrapApplication @ browser.mjs:411
+(anonymous) @ main.ts:12
+list.ts:40   GET http://localhost:8080/api/Post/user net::ERR_FAILED
+scheduleTask @ zone.js:2182
+scheduleTask @ zone.js:417
+onScheduleTask @ debug_node.mjs:7511
+scheduleTask @ zone.js:411
+onScheduleTask @ zone.js:273
+scheduleTask @ zone.js:411
+scheduleTask @ zone.js:207
+scheduleMacroTask @ zone.js:230
+scheduleMacroTaskWithCurrentZone @ zone.js:723
+(anonymous) @ zone.js:2221
+proto.<computed> @ zone.js:1038
+(anonymous) @ module.mjs:2769
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ switchMap.js:10
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ catchError.js:9
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ catchError.js:9
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ finalize.js:5
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ finalize.js:5
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+doInnerSub @ mergeInternals.js:19
+outerNext @ mergeInternals.js:14
+OperatorSubscriber2._this._next @ OperatorSubscriber.js:15
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ innerFrom.js:51
+Observable2._trySubscribe @ Observable.js:38
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+mergeInternals @ mergeInternals.js:53
+(anonymous) @ mergeMap.js:14
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ filter.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+(anonymous) @ map.js:6
+(anonymous) @ lift.js:10
+(anonymous) @ Observable.js:27
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+loadPosts @ list.ts:40
+(anonymous) @ list.ts:31
+ConsumerObserver2.next @ Subscriber.js:96
+Subscriber2._next @ Subscriber.js:63
+Subscriber2.next @ Subscriber.js:34
+BehaviorSubject2._subscribe @ BehaviorSubject.js:19
+Observable2._trySubscribe @ Observable.js:38
+Subject2._trySubscribe @ Subject.js:95
+(anonymous) @ Observable.js:32
+errorContext @ errorContext.js:19
+Observable2.subscribe @ Observable.js:23
+ngOnInit @ list.ts:28
+callHookInternal @ debug_node.mjs:860
+callHook @ debug_node.mjs:887
+callHooks @ debug_node.mjs:841
+executeInitAndCheckHooks @ debug_node.mjs:791
+refreshView @ debug_node.mjs:10107
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewIfAttached @ debug_node.mjs:10272
+detectChangesInEmbeddedViews @ debug_node.mjs:10229
+refreshView @ debug_node.mjs:10121
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewIfAttached @ debug_node.mjs:10272
+detectChangesInComponent @ debug_node.mjs:10260
+detectChangesInChildComponents @ debug_node.mjs:10338
+refreshView @ debug_node.mjs:10147
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewIfAttached @ debug_node.mjs:10272
+detectChangesInEmbeddedViews @ debug_node.mjs:10229
+refreshView @ debug_node.mjs:10121
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewIfAttached @ debug_node.mjs:10272
+detectChangesInComponent @ debug_node.mjs:10260
+detectChangesInChildComponents @ debug_node.mjs:10338
+refreshView @ debug_node.mjs:10147
+detectChangesInView @ debug_node.mjs:10312
+detectChangesInViewWhileDirty @ debug_node.mjs:10001
+detectChangesInternal @ debug_node.mjs:9989
+synchronizeOnce @ debug_node.mjs:20631
+synchronize @ debug_node.mjs:20590
+tickImpl @ debug_node.mjs:20563
+_tick @ debug_node.mjs:20552
+(anonymous) @ debug_node.mjs:30742
+invoke @ zone.js:398
+onInvoke @ debug_node.mjs:7854
+invoke @ zone.js:397
+run @ zone.js:113
+run @ debug_node.mjs:7700
+next @ debug_node.mjs:30739
+ConsumerObserver2.next @ Subscriber.js:96
+Subscriber2._next @ Subscriber.js:63
+Subscriber2.next @ Subscriber.js:34
+(anonymous) @ Subject.js:41
+errorContext @ errorContext.js:19
+Subject2.next @ Subject.js:31
+emit @ debug_node.mjs:7386
+checkStable @ debug_node.mjs:7768
+onHasTask @ debug_node.mjs:7882
+hasTask @ zone.js:451
+_updateTaskCount @ zone.js:471
+_updateTaskCount @ zone.js:266
+runTask @ zone.js:179
+drainMicroTaskQueue @ zone.js:612
+Promise.then
+nativeScheduleMicroTask @ zone.js:588
+scheduleMicroTask @ zone.js:599
+scheduleTask @ zone.js:420
+onScheduleTask @ debug_node.mjs:7511
+scheduleTask @ zone.js:411
+onScheduleTask @ zone.js:273
+scheduleTask @ zone.js:411
+scheduleTask @ zone.js:207
+scheduleMicroTask @ zone.js:227
+scheduleResolveOrReject @ zone.js:2527
+then @ zone.js:2732
+runInitializers @ debug_node.mjs:20175
+(anonymous) @ core.mjs:939
+_callAndReportToErrorHandler @ core.mjs:1002
+(anonymous) @ core.mjs:935
+invoke @ zone.js:398
+onInvoke @ debug_node.mjs:7854
+invoke @ zone.js:397
+run @ zone.js:113
+run @ debug_node.mjs:7700
+bootstrap @ core.mjs:894
+internalCreateApplication @ core.mjs:2656
+bootstrapApplication @ browser.mjs:411
+(anonymous) @ main.ts:12
+[NEW] Explain Console errors by using Copilot in Edge: click
+         
+         to explain an error. 
+        Learn more
+        Don't show again
+package com.IMS.IssueManagementSystem.Config;
 
-@Injectable()
-export class JavaResponseInterceptor implements HttpInterceptor {
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+@Configuration
+public class CorsConfig implements WebMvcConfigurer {
 
-    return next.handle(req).pipe(
-
-      // ---- SUCCESS RESPONSE TRANSFORMATION ----
-      map(event => {
-        if (event instanceof HttpResponse) {
-
-          const body = event.body;
-
-          // Check Java API format
-          const isJava =
-            body &&
-            body.code !== undefined &&
-            body.status !== undefined &&
-            body.message !== undefined;
-
-          if (isJava) {
-            return event.clone({
-              body: body.data ?? body   // unwrap data
-            });
-          }
-        }
-
-        return event;
-      }),
-
-      // ---- ERROR HANDLING ----
-      catchError((error: HttpErrorResponse) => {
-        
-        let javaErr = error.error;
-
-        const isJavaError =
-          javaErr &&
-          javaErr.code !== undefined &&
-          javaErr.status !== undefined &&
-          javaErr.message !== undefined;
-
-        if (isJavaError) {
-
-          const normalizedError = {
-            code: javaErr.code,
-            message: javaErr.message,
-            status: javaErr.status,
-            timestamp: javaErr.timestamp,
-            data: javaErr.data
-          };
-
-          return throwError(() => normalizedError);
-        }
-
-        return throwError(() => error);
-      })
-    );
-  }
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/**")
+                .allowedOrigins("http://localhost:4200")  // Allow requests from Angular
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")  // Allow the necessary methods
+                .allowedHeaders("*")  // Allow all headers
+                .allowCredentials(true)  // Allow credentials (cookies, authorization headers)
+                .maxAge(3600);  // Cache CORS response for 1 hour
+    }
 }
