@@ -1,580 +1,496 @@
-response for register api::
-success of register
-{
-  "id": 7,
-  "userName": "john_doe",
-  "email": "john@example.com",
-  "contact": "1234567890",
-  "role": "USER"
-}
-email_already exist:
-{
-  "code": 409,
-  "message": "Data Integrity Violation: Email already exists.",
-  "status": "Conflict",
-  "timestamp": "2025-11-30T12:30:54.4884765+05:45",
-  "data": null
-}
-contact:exists
-{
-  "code": 409,
-  "message": "Data Integrity Violation: Contact already exists.",
-  "status": "Conflict",
-  "timestamp": "2025-11-30T12:32:00.4324659+05:45",
-  "data": null
-}
-username exists:{
-  "code": 409,
-  "message": "Data Integrity Violation: Username already exists.",
-  "status": "Conflict",
-  "timestamp": "2025-11-30T12:32:36.9225406+05:45",
-  "data": null
-}
-emptyfield
-{
-  "code": 400,
-  "message": "Validation Failed",
-  "status": "BadRequest",
-  "timestamp": "2025-11-30T12:39:11.486724+05:45",
-  "data": [
-    "Username is required.",
-    "Email is required.",
-    "Password is required.",
-    "Contact is required."
-  ]
-}
--------------------------------------------------
-login Success:
-{
-  "id": 7,
-  "userName": "john_doe",
-  "email": "john@example.com",
-  "contact": null,
-  "role": "USER"
-}
-invalid password:
-{
-  "code": 401,
-  "message": "Invalid email or password.",
-  "status": "Unauthorized",
-  "timestamp": "2025-11-30T12:41:40.6641509+05:45",
-  "data": null
-}
-not registered email
-{
-  "code": 401,
-  "message": "Invalid email or password.",
-  "status": "Unauthorized",
-  "timestamp": "2025-11-30T12:42:00.8197882+05:45",
-  "data": null
-}
-empty field
-{
-  "code": 401,
-  "message": "Invalid email or password.",
-  "status": "Unauthorized",
-  "timestamp": "2025-11-30T12:42:23.8233393+05:45",
-  "data": null
-}
-promote:non admin tries to promote 
-{
-  "code": 403,
-  "status": "Forbidden",
-  "message": "You do not have permission to access this resource.",
-  "timestamp": "2025-11-30T07:11:25.8782243Z"
-}
-same for demote as well
-promote user not found:
-{
-  "code": 404,
-  "message": "User not found.",
-  "status": "NotFound",
-  "timestamp": "2025-11-30T12:58:45.3783098+05:45",
-  "data": null
-}
-promote success:
-{
-  "id": 2,
-  "userName": "adarsh",
-  "role": "ADMIN"
-}
-demote success:
-{
-  "id": 2,
-  "userName": "adarsh",
-  "role": "USER"
-}
-user already admin:
-{
-  "code": 500,
-  "message": "IllegalStateException: User is already an admin.",
-  "status": "InternalServerError",
-  "timestamp": "2025-11-30T13:00:15.719054+05:45",
-  "data": null
-}
-already user for demote:
-{
-  "code": 500,
-  "message": "IllegalStateException: User is not an admin and cannot be demoted.",
-  "status": "InternalServerError",
-  "timestamp": "2025-11-30T13:00:34.8044576+05:45",
-  "data": null
-}
------------------------------------------------------------------------------------------
-{{{{{{Posts}}}}}}}
-post success creation 
-{
-  "id": 9,
-  "title": "Cannot login to system",
-  "description": "User reports unable to login using correct credentials",
-  "postType": "ISSUE",
-  "status": "DRAFT",
-  "creatorId": 7,
-  "creator": "john_doe",
-  "assignee": null,
-  "createdAt": "2025-11-30T07:20:57.8428241Z"
-}
-empty field :
-{
-  "code": 400,
-  "message": "Validation Failed",
-  "status": "BadRequest",
-  "timestamp": "2025-11-30T13:26:28.7611821+05:45",
-  "data": [
-    "Title cannot be empty"
-  ]
-}
-namespace IssueManagementSystem.Application.DTOs
-{
-    public class AuthDtos
-    {
-        public class RegisterRequestDto
-        {
-            public string UserName { get; set; }
-            public string Email { get; set; }
-            public string Password { get; set; }
-            public string Contact {  get; set; }
-        }
+import { Component, Input, Output, EventEmitter, OnInit } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { CommentService } from "../../../core/services";
+import { CommentApiResponse, PostComment, User } from "../../../shared";
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { ChangeDetectorRef } from '@angular/core';
+import { Auth } from "../../../core/services";
 
-        public class RegisterResponseDto {
-            public int Id { get; set; }
-            public string UserName { get; set; }
-            public string Email { get; set; }
-            public string Contact { get; set; }
-            public string Role { get; set; }
-        }
+@Component({
+  selector: "app-comments",
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, MatIconModule, MatButtonModule],
+  templateUrl: "./comments.html",
+  styleUrls: ["./comments.scss"],
+})
+export class Comments implements OnInit {
+  @Input() postId!: number;
+  @Output() commentAdded = new EventEmitter<PostComment>();
+  @Output() commentUpdated = new EventEmitter<PostComment>();
+  
+  addForm: FormGroup;        // Form for adding a new comment
+  editForm: FormGroup;       // Form for editing a comment
+  comments: PostComment[] = [];
+  visibleComments: PostComment[] = [];
+  loading = false;
+  showAllComments = false;
+  user: User | null = null;
+  
+  isEditMode: boolean = false;         // Flag to track edit mode
+  editingComment: PostComment | null = null; // Current comment being edited
 
-        public class PromoteRequestDto
-        {
-            public int id { get; set; }
+  constructor(
+    private fb: FormBuilder,
+    private authService: Auth,
+    private commentService: CommentService,
+    private cdr: ChangeDetectorRef 
+  ) {
+    // Form for adding a new comment
+    this.addForm = this.fb.group({
+      content: ["", [Validators.required, Validators.minLength(5)]],
+    });
 
-        }
+    // Form for editing a comment
+    this.editForm = this.fb.group({
+      content: ["", [Validators.required, Validators.minLength(5)]],
+    });
+  }
 
-        public class LoginRequestDto
-        {
-            public string Email { get; set; }
-            public string Password { get; set; }
-        }
-        public class AuthResponseDto
-        {
-            public int Id { get; set; }
-            public string UserName { get; set; }
-            public string Email { get; set; }
-            public string Contact { get; set; }
-            public string Role { get; set; }
-        }
+  ngOnInit(): void {
+    this.loadComments();
+    this.user = this.authService.getCurrentUser();
+  }
+
+  loadComments(): void {
+  this.commentService.getCommentsByPost(this.postId).subscribe({
+    next: (data:CommentApiResponse) => {
+      // Check if we have a single comment or an array of comments
+      const commentsFromResponse = data.commentResponses || (data.commentResponse ? [data.commentResponse] : []);
+      
+      // Sort comments by date
+      this.comments = this.sortCommentsByDate(commentsFromResponse);
+      
+      // Update visible comments
+      this.updateVisibleComments();
+    },
+    error: (err) => console.error("Error loading comments:", err),
+  });
+}
+
+  
+
+  
+
+sortCommentsByDate(comments: PostComment[] | null | undefined): PostComment[] {
+  // Ensure comments is an array before sorting
+  if (!Array.isArray(comments)) {
+    console.warn('sortCommentsByDate: Expected an array, received:', comments);
+    return [];
+  }
+
+  return comments.sort((a, b) => {
+    const dateA = new Date(a.createdAt).getTime();
+    const dateB = new Date(b.createdAt).getTime();
+    return dateB - dateA; // Descending order (latest first)
+  });
+}
+
+
+
+  // onSubmitAddComment(): void {
+  //   if (this.addForm.invalid || !this.postId) return;
+
+  //   this.loading = true;
+
+  //   this.commentService
+  //     .addComment({
+  //       content: this.addForm.value.content,
+  //       postId: this.postId,
+  //     })
+  //     .subscribe({
+  //       next: (comment) => {
+  //         this.comments.push(comment);
+  //         this.commentAdded.emit(comment);
+  //         this.addForm.reset();
+  //         this.loading = false;
+  //         this.updateVisibleComments();
+  //         this.cdr.markForCheck(); // Trigger change detection
+  //       },
+  //       error: (err) => {
+  //         console.error("Error adding comment:", err);
+  //         this.loading = false;
+  //       },
+  //     });
+  // }
+  onSubmitAddComment(): void {
+  if (this.addForm.invalid || !this.postId) return;
+
+  this.loading = true;
+
+  this.commentService
+    .addComment({
+      content: this.addForm.value.content,
+      postId: this.postId,
+    })
+    .subscribe({
+      next: (comment) => {
+        // Add the new comment to the top of the array
+        this.comments.unshift(comment);
+
+        // Sort comments by createdAt to ensure the newest comment is on top
+        this.comments = this.sortCommentsByDate(this.comments);
+
+        // Emit the newly added comment to parent
+        this.commentAdded.emit(comment);
+
+        // Reset the form and stop loading
+        this.addForm.reset();
+        this.loading = false;
+
+        // Update the visible comments based on current filter
+        this.updateVisibleComments();
+        this.cdr.markForCheck(); // Trigger change detection
+      },
+      error: (err) => {
+        console.error("Error adding comment:", err);
+        this.loading = false;
+      },
+    });
+}
+
+
+  onSubmitEditComment(): void {
+    if (this.editForm.invalid || !this.editingComment) return;
+
+    this.loading = true;
+
+    this.commentService
+      .updateComment(this.editingComment.id, { content: this.editForm.value.content })
+      .subscribe({
+        next: (updatedComment) => {
+          const index = this.comments.findIndex(c => c.id === updatedComment.id);
+          if (index > -1) {
+            this.comments[index] = updatedComment;
+            this.commentUpdated.emit(updatedComment); // Emit the updated comment
+            this.cancelEdit();
+            this.loadComments()
+          }
+          this.loading = false;
+        },
+        error: (err) => {
+          console.error("Error updating comment:", err);
+          this.loading = false;
+        },
+      });
+  }
+
+  deleteComment(id: number): void {
+    if (confirm("Are you sure you want to delete this comment?")) {
+      this.commentService.deleteComment(id).subscribe({
+        next: () => {
+          this.comments = this.comments.filter((c) => c.id !== id);
+          this.updateVisibleComments();
+        },
+        error: (err) => console.error("Error deleting comment:", err),
+      });
     }
+  }
+
+  updateVisibleComments(): void {
+  this.visibleComments = this.showAllComments ? this.comments : this.comments.slice(0, 2);
 }
+
+
+  toggleComments(): void {
+    this.showAllComments = !this.showAllComments;
+    this.updateVisibleComments();
+  }
+
+  formatDate(date: string): string {
+    return new Date(date).toLocaleDateString();
+  }
+
+  // Start editing a comment
+  editComment(comment: PostComment): void {
+    this.isEditMode = true;
+    this.editingComment = comment;
+    this.editForm.setValue({ content: comment.content });
+  }
+
+  isCreator(comment: PostComment): boolean {
+    return !!(this.user && comment.createdBy.id === this.user.id);
+  }
+
+
+
+  // Cancel the edit mode
+  cancelEdit(): void {
+    this.isEditMode = false;
+    this.editingComment = null;
+    this.editForm.reset();
+  }
+
+  getFieldError(fieldName: string): string | null {
+    const field = this.addForm.get(fieldName) || this.editForm.get(fieldName);
+    if (!field || !field.errors || !field.touched) return null;
+
+    if (field.errors["required"]) return `${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)} is required`;
+    if (field.errors["minlength"])
+      return `${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)} must be at least ${field.errors["minlength"].requiredLength} characters`;
+
+    return null;
+  }
+
+  isAdmin(): boolean {
+    return this.authService.isAdmin();
+  }
+}
+<div class="comments-container">
+  <form [formGroup]="addForm" (ngSubmit)="onSubmitAddComment()" class="add-comment-form">
+    <div class="form-group">
+      <textarea
+        id="content"
+        formControlName="content"
+        placeholder="Write a comment..."
+        rows="1"
+        class="form-input"
+      ></textarea>
+      <span class="error-text" *ngIf="getFieldError('content')">
+        {{ getFieldError('content') }}
+      </span>
+    </div>
+
+    <button
+      type="submit"
+      [disabled]="addForm.invalid || loading"
+      class="btn btn-primary"
+    >
+      {{ loading ? 'Posting...' : 'Post' }}
+    </button>
+  </form>
+
+  <!-- Comments List -->
+  <div class="comments-list">
+    <div *ngIf="comments.length > 0">
+      <div *ngFor="let comment of visibleComments" class="comment-item">
+        <div class="comment-header">
+          <mat-icon>account_circle</mat-icon>
+          <div class="comment-author">
+            <span>{{comment.createdBy.username || 'Anonymous' }}</span>
+          </div>
+        </div>
+
+        <!-- Display comment content or show edit form if in edit mode -->
+        <div *ngIf="!isEditMode || editingComment?.id !== comment.id" class="comment-content">
+          {{ comment.content }}
+        </div>
+
+        <!-- Edit Comment Form -->
+        <div *ngIf="isEditMode && editingComment?.id === comment.id">
+          <form [formGroup]="editForm" (ngSubmit)="onSubmitEditComment()">
+            <textarea
+              formControlName="content"
+              placeholder="Edit your comment..."
+              rows="1"
+              class="form-input"
+            ></textarea>
+            <span class="error-text" *ngIf="getFieldError('content')">
+              {{ getFieldError('content') }}
+            </span>
+
+            <button
+              type="submit"
+              [disabled]="editForm.invalid || loading"
+              class="btn btn-primary"
+            >
+              {{ loading ? 'Updating...' : 'Update' }}
+            </button>
+
+            <button
+              type="button"
+              (click)="cancelEdit()"
+              class="btn btn-secondary"
+            >
+              Cancel
+            </button>
+          </form>
+        </div>
+
+        <!-- Comment Footer -->
+        <div class="comment-meta">
+          <span class="comment-time">{{ comment.createdAt }}</span>
+          
+          <!-- Edit and Delete Buttons -->
+          <div class="comment-actions">
+            <button *ngIf="!isEditMode && isCreator(comment)" (click)="editComment(comment)" class="btn-edit">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button *ngIf="isCreator(comment) || isAdmin()" (click)="deleteComment(comment.id)" class="btn-delete">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- See More/Less Comments Button -->
+      <button *ngIf="comments.length > 2" (click)="toggleComments()" class="see-more-btn">
+        {{ showAllComments ? 'See less comments' : 'See more comments' }}
+      </button>
+    </div>
+
+    <p *ngIf="comments.length === 0" class="no-comments">
+      No comments yet. Be the first to comment!
+    </p>
+  </div>
+</div>
+// Represents a user (creator) of a comment
+export interface CommentUser {
+  id: number;
+  username: string;
+  email: string;
+  contact: string;
+}
+
+// Represents a single comment
+export interface PostComment {
+  id: number;         // Comment ID
+  postId: number;     // Associated post ID
+  createdBy: CommentUser;  // Author of the comment (User object)
+  content: string;    // Content of the comment
+  createdAt: Date;    // Creation date of the comment (Converted to Date object)
+}
+
+// Request to create a new comment
+export interface CreateCommentRequest {
+  content: string;
+  postId: number;
+}
+
+// Request to update an existing comment
+export interface UpdateCommentRequest {
+  content: string;
+}
+
+// This interface models the response returned from the backend
+export interface CommentResponse {
+  id: number;           // Comment ID (long in the backend, but it's safe to use number in TypeScript)
+  postId: number;       // Associated post ID (long in the backend)
+  createdBy: CommentUser;  // User object for the creator of the comment
+  content: string;      // Content of the comment
+  createdAt: Date;    // Created at (ISO string format from the API)
+}
+
+// The response that contains either a single comment or an array of comments
+export interface CommentApiResponse {
+  code: number;              // Status code (200, 500, etc.)
+  message: string;           // Message related to the response
+  status: string;            // Response status (e.g., "Success")
+  timestamp: Date;         // Timestamp of the response
+  commentResponse?: CommentResponse | null;  // A single comment (optional)
+  commentResponses?: CommentResponse[] | null;  // Multiple comments (optional)
+}
+using System.Text.Json.Serialization;
+using System;
+
 namespace IssueManagementSystem.Application.DTOs
 {
-    public static class CommentDtos
+    public class CommentDtos
     {
+        // Represents user data for createdBy field
+        public class UserResponse
+        {
+            [JsonPropertyName("id")]
+            public int Id { get; set; }
+
+            [JsonPropertyName("username")]
+            public string Username { get; set; } = null!;
+
+            [JsonPropertyName("email")]
+            public string Email { get; set; } = null!;
+
+            [JsonPropertyName("contact")]
+            public string Contact { get; set; } = null!;
+        }
+
+        // CreateCommentRequest is unchanged, no changes needed
         public class CreateCommentRequest
         {
-            public int PostId { get; set; }     
+            [JsonPropertyName("postId")]
+            public int PostId { get; set; }
+
+            [JsonPropertyName("content")]
             public string Content { get; set; } = null!;
         }
+
+        // UpdateCommentRequest is unchanged
         public class UpdateCommentRequest
         {
+            [JsonPropertyName("content")]
             public string Content { get; set; } = null!;
         }
 
-        // Response DTO for returning comment info
+        // CommentResponse now includes a UserResponse for createdBy
         public class CommentResponse
         {
-            public int Id { get; set; }
-            public int PostId { get; set; }
-            public int AuthorId { get; set; }
-            public string Author { get; set; } = null!;
+            [JsonPropertyName("id")]
+            public long Id { get; set; }
+
+            [JsonPropertyName("postId")]
+            public long PostId { get; set; }
+
+            [JsonPropertyName("createdBy")]
+            public UserResponse CreatedBy { get; set; } = null!;  // Updated to include UserResponse
+
+            [JsonPropertyName("content")]
             public string Content { get; set; } = null!;
+
+            [JsonPropertyName("createdAt")]
             public DateTime CreatedAt { get; set; }
         }
-    }
-}
-using System.ComponentModel;
-using System.Text.Json.Serialization;
 
-namespace IssueManagementSystem.Application.DTOs
-{
-    public class ErrorResponse
-    {
-        [JsonPropertyName("code")]
-        public int Code { get; set; }
-
-        [JsonPropertyName("message")]
-        public string Message { get; set; }
-
-        [JsonPropertyName("status")]
-        public string Status { get; set; }
-
-        [JsonPropertyName("timestamp")]
-        public DateTime Timestamp { get; set; } = DateTime.Now;
-        [JsonPropertyName("data")]
-        public object? Data { get; set; }
-    }
-}
-using IssueManagementSystem.Domain.Enums;
-
-namespace IssueManagementSystem.Application.DTOs
-{
-    public class PostDtos
-    {
-        public class CreatePostRequest
+        // Response class to return comments and user data
+        public class Response
         {
-            public PostType PostType { get; set; }
-            public string Title { get; set; } = null!;
-            public string Description { get; set; } = null!;
-        }
+            [JsonPropertyName("code")]
+            public int Code { get; set; }
 
-        public class UpdatePostRequest
-        {
-            public PostType PostType { get; set; }
-            public string? Title { get; set; }
-            public string? Description { get; set; }
-        }
+            [JsonPropertyName("message")]
+            public string Message { get; set; } = null!;
 
-        public class ChangePostStatusRequest
-        {
-            public int Id { get; set; }
-        }
-
-        public class PostResponse
-        {
-            public int Id { get; set; }
-            public string Title { get; set; } = null!;
-            public string Description { get; set; } = null!;
-            public string PostType { get; set; } = null!;
+            [JsonPropertyName("status")]
             public string Status { get; set; } = null!;
-            public int CreatorId { get; set; }
-            public string Creator { get; set; } = null!;
-            public string? Assignee { get; set; }
-            public DateTime CreatedAt { get; set; }
+
+            [JsonPropertyName("timestamp")]
+            public DateTime Timestamp { get; set; } = DateTime.Now;
+
+            [JsonPropertyName("commentResponse")]
+            public CommentResponse? CommentResponse { get; set; }
+
+            [JsonPropertyName("commentResponses")]
+            public List<CommentResponse>? CommentResponses { get; set; }
+
+            // Constructor for a single comment response
+            public Response(int code, string message, string status, DateTime timestamp, CommentResponse commentResponse)
+            {
+                Code = code;
+                Message = message;
+                Status = status;
+                Timestamp = timestamp;
+                CommentResponse = commentResponse;
+                CommentResponses = null;
+            }
+
+            // Constructor for a list of comment responses
+            public Response(int code, string message, string status, DateTime timestamp, List<CommentResponse> commentResponses)
+            {
+                Code = code;
+                Message = message;
+                Status = status;
+                Timestamp = timestamp;
+                CommentResponses = commentResponses;
+                CommentResponse = null;
+            }
+
+            // Constructor for a generic response without comment
+            public Response(int code, string message, string status, DateTime timestamp)
+            {
+                Code = code;
+                Message = message;
+                Status = status;
+                Timestamp = timestamp;
+            }
         }
-
-        public class PostStatisticsDto
-        {
-            public int TotalActiveUsers { get; set; }
-            public int TotalApprovedPosts { get; set; }
-            public int TotalRejectedPosts { get; set; }
-            public int TotalPendingPosts { get; set; }
-            public int TotalClosedPosts { get; set; }
-        }
-    }
-}
-using IssueManagementSystem.Domain.Enums;
-using System.Globalization;
-
-namespace IssueManagementSystem.Application.DTOs
-{
-    public class UserDtos
-    {
-        public int Id { get; set; }
-        public string UserName { get; set; } = null!;
-        public string Email { get; set; } = null!;
-        public string Contact {  get; set; } = null!;
-        public UserRole Role { get; set; }
-    }
-}
-------------------java:
-package com.IMS.IssueManagementSystem.DTO;
-
-import lombok.AllArgsConstructor;
-import lombok.Data;
-
-import java.time.LocalDateTime;
-import java.util.List;
-
-public class CommentDtos {
-    @Data
-    public static class CreateCommentRequest {
-        private Long postId;
-        private String content;
-    }
-
-    @Data
-    public static class UpdateCommentRequest {
-        private String content;
-    }
-
-    @AllArgsConstructor
-    @Data
-    public static class CommentResponse {
-        private Long id;
-        private String content;
-        private Long postId;
-        private String createdBy;
-        private LocalDateTime createdAt;
-    }
-
-    @AllArgsConstructor
-    @Data
-    public static class Response {
-        private int code;
-        private String message;
-        private String status;
-        private LocalDateTime timestamp;
-        private CommentResponse commentResponse;  // Single comment response
-        private List<CommentResponse> commentResponses;  // List of comment responses
-
-        // Constructor for single comment response
-        public Response(int code, String message, String status, LocalDateTime timestamp, CommentResponse commentResponse) {
-            this.code = code;
-            this.message = message;
-            this.status = status;
-            this.timestamp = timestamp;
-            this.commentResponse = commentResponse;
-            this.commentResponses = null;  // Null because we're returning a single comment
-        }
-
-        // Constructor for list of comment responses
-        public Response(int code, String message, String status, LocalDateTime timestamp, List<CommentResponse> commentResponses) {
-            this.code = code;
-            this.message = message;
-            this.status = status;
-            this.timestamp = timestamp;
-            this.commentResponse = null;  // Null because we're returning a list of comments
-            this.commentResponses = commentResponses;
-        }
-        public Response(int code, String message, String status, LocalDateTime timestamp) {
-            this.code = code;
-            this.message = message;
-            this.status = status;
-            this.timestamp = timestamp;
-        }
-    }
-
-}
-package com.IMS.IssueManagementSystem.DTO;
-
-import com.IMS.IssueManagementSystem.Model.enums.PostType;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
-
-public class PostDtos {
-
-    @Data
-    @AllArgsConstructor
-    public static class UserResponse {
-        private Long id;
-        private String username;
-        private String email;
-        private String contact;
-    }
-
-    @Data
-    @AllArgsConstructor
-    public static class PostResponse {
-        private Long id;
-        private String title;
-        private String description;
-        private String postType;
-        private String status;
-        private LocalDateTime createdAt;
-        private LocalDateTime updatedAt;
-        private UserResponse createdBy;
-
-    }
-
-    @Data
-    public static class CreateRequest {
-        private PostType postType;
-        private String title;
-        private String description;
-    }
-
-    @Data
-    public static class UpdateRequest {
-        private PostType postType;
-        private String title;
-        private String description;
-    }
-
-    @Data
-    public static class StatusUpdateRequest {
-        private String status;
-    }
-
-    @Data
-    @AllArgsConstructor
-    public static class Response {
-        private int code;
-        private String message;
-        private String status;
-        private PostResponse data;
-    }
-
-    @Data
-    @AllArgsConstructor
-    public static class ChangePostStatusRequest {
-        @NotNull
-        private Long id;
-    }
-
-    @Data
-    @AllArgsConstructor
-    @NoArgsConstructor
-    public static class PostStatisticsDto {
-        private int totalActiveUsers;
-        private int totalApprovedPosts;
-        private int totalRejectedPosts;
-        private int totalPendingPosts;
-        private int totalClosedPosts;
-    }
-}
-package com.IMS.IssueManagementSystem.DTO;
-
-import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.validation.constraints.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
-import java.time.LocalDateTime;
-
-import java.util.Date;
-import java.util.List;
-
-@Getter
-@Setter
-public class UserDtos {
-
-    // Register request DTO
-    @Data
-    public static class RegisterRequest {
-        private String userName;
-        private String password;
-        private String email;
-        private String contact;
-    }
-
-    // Register response DTO
-    @Data
-    @AllArgsConstructor
-    public static class RegisterResponse {
-        private int code;
-        private String message;
-        private String status;
-
-        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
-        private Date timestamp;
-
-        private Data data;
-
-        @Getter
-        @Setter
-        @AllArgsConstructor
-        public static class Data {
-            private Long id;
-            private String userName;
-            private String email;
-            private List<String> roleNames;
-            private String contact;
-        }
-    }
-
-    // Login request DTO
-    @Data
-    public static class LoginRequest {
-        private String email;
-        private String password;
-    }
-
-    // Login response DTO
-    @Data
-    @AllArgsConstructor
-    public static class LoginResponse {
-        private int code;
-        private String message;
-        private String status;
-
-        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
-        private Date timestamp;
-
-        private Data data;
-
-        @Getter
-        @Setter
-        @AllArgsConstructor
-        public static class Data {
-            private Long id;
-            private String userName;
-            private String email;
-            private List<String> roleNames;
-            private String contact;
-        }
-    }
-
-    @Data
-    @AllArgsConstructor
-    @Setter
-    @Getter
-    public static class UserListResponse {
-        private String userName;
-        private String email;
-        private List<String> roleNames;
-        private String contact;
-    }
-
-    @Data
-    @AllArgsConstructor
-    public static class PromoteResponse {
-        private int code;
-        private String message;
-        private String status;
-        private LocalDateTime timestamp;
-    }
-
-    @Data
-    @AllArgsConstructor
-    public static class ChangeUserRoleRequest {
-        @NotNull
-        private Long id;
-    }
-}
-error are like this using System.ComponentModel;
-using System.Text.Json.Serialization;
-
-namespace IssueManagementSystem.Application.DTOs
-{
-    public class ErrorResponse
-    {
-        [JsonPropertyName("code")]
-        public int Code { get; set; }
-
-        [JsonPropertyName("message")]
-        public string Message { get; set; }
-
-        [JsonPropertyName("status")]
-        public string Status { get; set; }
-
-        [JsonPropertyName("timestamp")]
-        public DateTime Timestamp { get; set; } = DateTime.Now;
-        [JsonPropertyName("data")]
-        public object? Data { get; set; }
     }
 }
