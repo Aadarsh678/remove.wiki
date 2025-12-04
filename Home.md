@@ -1,1 +1,1 @@
-.
+https://gamma.app/signup?r=p6e1qv05p68rlg3
