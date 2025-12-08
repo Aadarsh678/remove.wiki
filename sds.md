@@ -11,24 +11,28 @@ Partial Public Class ScriptMain
     Public Sub Main()
         Try
             ' -----------------------------
-            ' HARDCODED SMTP CONFIGURATION
+            ' READ VARIABLES FROM SSIS
             ' -----------------------------
-            Dim smtpServer As String = "smtp.gmail.com"
-            Dim smtpPort As Integer = 587
-            Dim smtpUsername As String = "ramgoose4@gmail.com"
-            Dim smtpPassword As String = "npmfjqjizbwbxgtr" ' Gmail App Password
-            Dim fromAddress As String = "ramgoose4@gmail.com"
-            Dim toAddress As String = "adarsh.gautam888@gmail.com"
-            Dim subject As String = "Test Email from SSIS"
-            Dim body As String = "This is a test email sent from SSIS Script Task using Gmail."
+            Dim smtpServer As String = Dts.Variables("User::SMTPServer").Value.ToString()
+            Dim smtpPort As Integer = CInt(Dts.Variables("User::SMTPPort").Value)
+            Dim smtpUsername As String = Dts.Variables("User::SMTPUsername").Value.ToString()
+            Dim smtpPassword As String = Dts.Variables("User::SMTPPassword").Value.ToString()
+            Dim fromAddress As String = Dts.Variables("User::From").Value.ToString()
+            Dim toAddress As String = Dts.Variables("User::To").Value.ToString()
+            Dim subject As String = Dts.Variables("User::Subject").Value.ToString()
+            Dim body As String = Dts.Variables("User::MessageBody").Value.ToString()
 
-            ' Configure SMTP client
+            ' -----------------------------
+            ' CONFIGURE SMTP CLIENT
+            ' -----------------------------
             Dim smtp As New SmtpClient(smtpServer, smtpPort)
             smtp.EnableSsl = True
             smtp.Credentials = New NetworkCredential(smtpUsername, smtpPassword)
             smtp.DeliveryMethod = SmtpDeliveryMethod.Network
 
-            ' Create email
+            ' -----------------------------
+            ' CREATE EMAIL MESSAGE
+            ' -----------------------------
             Dim mail As New MailMessage()
             mail.From = New MailAddress(fromAddress)
             mail.To.Add(toAddress)
@@ -36,13 +40,20 @@ Partial Public Class ScriptMain
             mail.Body = body
             mail.IsBodyHtml = False
 
-            ' Send email
+            ' -----------------------------
+            ' SEND EMAIL
+            ' -----------------------------
             smtp.Send(mail)
 
+            ' -----------------------------
+            ' SUCCESS
+            ' -----------------------------
             Dts.TaskResult = ScriptResults.Success
 
         Catch ex As Exception
-            ' Log any error inside SSIS
+            ' -----------------------------
+            ' FAILURE HANDLING
+            ' -----------------------------
             Dts.Events.FireError(0, "SMTP Email Error", ex.Message, "", 0)
             Dts.TaskResult = ScriptResults.Failure
         End Try
