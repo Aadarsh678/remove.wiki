@@ -1,110 +1,131 @@
-Post Anything / Issue Management System— Project Specification
+Slide 1 — Title Slide
 
-1. PROJECT OVERVIEW
+ETL System for Sales, Customer, Product & Inventory Management
 
-The Post Management System allows users to submit posts about various concerns, requests, or information.
+Version: 1.0
 
-· Issue – Office furniture is broken
+Technology: SSIS + Advanced SQL
 
-· Complaint – Unhygienic canteen food, bad smell
+Prepared by: Business & Data SME / Trainee
 
-· Post – Lost and Found, Need Blood
+Slide 2 — Problem Statement
 
-Note: These are just examples; users can post anything.
+Manual ingestion is time-consuming and error-prone
 
-Admins review and approve posts before they become visible.
+No historical tracking of customer/product changes
 
-Tech Stack:
+Sales data not consolidated → inaccurate analytics
 
-· Backend: Spring Boot 3 / Spring 6
+Limited inventory visibility; BOH/EOH not automated
 
-· Frontend: Angular
+Need for automated, auditable ETL system
 
-· Database: H2 / Any Preferable
+Slide 3 — Project Overview
 
-· Security: Spring Security 6 (Basic Authentication, optional JWT)
+Automate daily ingestion & processing of Customers, Products & Sales
 
-· ORM: Spring Data JPA
+Key Outputs:
 
+DimCustomer (SCD2)
 
-2. FUNCTIONAL REQUIREMENTS
+DimProduct (SCD2)
 
-· Users can register and log in.
+FactSales (Incremental)
 
-· Users can create posts of different types (lost item, help request, announcement).
+InventoryDaily
 
-· Admins can view all posts, approve or reject them, and assign updates if needed.
+Goal: Accurate historical reporting & analytics
 
-· Each post has a status lifecycle: DRAFT → PENDING_APPROVAL → APPROVED → REJECTED → CLOSED.
+Slide 4 — Data Sources
 
-· Role-based access control (USER vs ADMIN).
+Source files delivered daily to a configurable folder
 
+Feeds:
 
-3. SYSTEM DESIGN & ARCHITECTURE
+Customers.csv (daily)
 
-Layers:
+Products.csv (daily)
 
-· Controller: REST endpoints for Posts, Comments, and Authentication.
+Sales.csv (daily)
 
-· Service: Business logic, validation, and workflow handling.
+CSV format, includes header; filenames may include dates (e.g., customers_20250112.csv)
 
-· Repository: JPA repositories for persistence.
-
-· Security: Basic Auth with optional JWT.
-
-
-4. DATABASE SCHEMA
+Slide 5 — ETL Pipeline / Architecture
+Source Files → Staging → Transformations → Dimensions / Facts → Logging
 
 
-5. API SPECIFICATIONS
+Customer ETL: SCD2, track inserts/updates/deletes
 
+Product ETL: SCD2, track inserts/updates/deletes
 
-6. POST WORKFLOW
+Sales ETL: Incremental, deduplicate, USD → NPR conversion
 
-DRAFT → PENDING_APPROVAL → APPROVED → RESOLVED ↘ REJECTED
+Inventory ETL: BOH/EOH calculation
 
+Logging: ETL_Log table, error handling via SSIS Event Handlers
 
+Slide 6 — Core ETL Requirements
 
+Configurable file path using SSIS parameters
 
+Daily automated ingestion
 
+Error handling & logging included
 
+Idempotent loads: no duplicates on re-run
 
-Roles & Permissions:
+Maintain historical data for analytics
 
-Action USER ADMIN
+Slide 7 — SCD Type 2 Processing (Customer & Product)
 
-Create Post
+Track inserts, updates, deletes
 
-Submit Post for Approval -
+Maintain historical data:
 
-Approve / Reject Post
+StartDate
 
-Assign / Update Post
+EndDate
 
-Add Comment
+IsActive
 
-View Post (own + all approved) (all)
+Deleted records → IsActive = 0, EndDate = load date
 
+Output: DimCustomer, DimProduct
 
-7. SECURITY FLOW
+Slide 8 — Sales Feed (Incremental Logic)
 
-· Basic Authentication: default; credentials validated via DB .
+Load only new sales based on sales_date
 
-· JWT (Optional): replace Basic Auth with token-based authentication.
+Deduplicate repeated daily files
 
-· Access Control: /auth/** public, /api/** protected.
+Convert USD → NPR via SQL function
 
+Output: FactSales
 
+Slide 9 — Inventory Management
 
-basic auth is used
+BOH = previous day’s EOH
 
-Problem statement
-Objectives
-Tools and tech used
-Implementation plan
-Design and development
-Testing and validation
-Challenges faced
-Learning and improvements
-Conclusion
-you can improvise the slides covering these major areas plus other relevant areas where possible.
+EOH = BOH – QtySold + QtyReceived (default 0)
+
+For new products: BOH = 0
+
+Output: InventoryDaily
+
+Slide 10 — Logging & Deliverables
+
+Logging:
+
+ETL_Log table tracks: PackageName, StartTime, EndTime, Status, ErrorMessage
+
+SSIS Event Handlers: OnError, OnTaskFailed
+
+Graceful failure and restartability
+
+Deliverables & Acceptance Criteria:
+
+SSIS packages: Customer, Product, Sales, Inventory, Logging
+
+SQL Scripts: Table creation, CDC/SPs, USD → NPR function
+
+Acceptance: Correct SCD2, accurate incremental loads, proper inventory, no duplicates, clear logs
