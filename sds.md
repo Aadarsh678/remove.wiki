@@ -1,34 +1,58 @@
- Try
-        ' Read variables
-        Dim smtpServer As String = Dts.Variables("User::SMTPServer").Value.ToString()
-        Dim smtpPort As Integer = CInt(Dts.Variables("User::SMTPPort").Value)
-        Dim smtpUsername As String = Dts.Variables("User::SMTPUsername").Value.ToString()
-        Dim smtpPassword As String = Dts.Variables("User::SMTPPassword").Value.ToString()
-        Dim fromAddress As String = Dts.Variables("User::From").Value.ToString()
-        Dim toAddress As String = Dts.Variables("User::To").Value.ToString()
-        Dim subject As String = Dts.Variables("User::Subject").Value.ToString()
-        Dim body As String = Dts.Variables("User::MessageBody").Value.ToString()
+Imports System
+Imports System.Net
+Imports System.Net.Mail
+Imports Microsoft.SqlServer.Dts.Runtime
 
-        ' Configure SMTP client
-        Dim smtp As New System.Net.Mail.SmtpClient(smtpServer, smtpPort)
-        smtp.EnableSsl = True
-        smtp.Credentials = New System.Net.NetworkCredential(smtpUsername, smtpPassword)
-        smtp.DeliveryMethod = System.Net.Mail.SmtpDeliveryMethod.Network
+<Microsoft.SqlServer.Dts.Tasks.ScriptTask.SSISScriptTaskEntryPointAttribute()> _
+<System.CLSCompliantAttribute(False)> _
+Partial Public Class ScriptMain
+    Inherits Microsoft.SqlServer.Dts.Tasks.ScriptTask.VSTARTScriptObjectModelBase
 
-        ' Create email
-        Dim mail As New System.Net.Mail.MailMessage()
-        mail.From = New System.Net.Mail.MailAddress(fromAddress)
-        mail.To.Add(toAddress)
-        mail.Subject = subject
-        mail.Body = body
-        mail.IsBodyHtml = False
+    Public Sub Main()
+        Try
+            ' -----------------------------
+            ' HARDCODED SMTP CONFIGURATION
+            ' -----------------------------
+            Dim smtpServer As String = "smtp.gmail.com"
+            Dim smtpPort As Integer = 587
+            Dim smtpUsername As String = "ramgoose4@gmail.com"
+            Dim smtpPassword As String = "npmfjqjizbwbxgtr" ' Gmail App Password
+            Dim fromAddress As String = "ramgoose4@gmail.com"
+            Dim toAddress As String = "adarsh.gautam888@gmail.com"
+            Dim subject As String = "Test Email from SSIS"
+            Dim body As String = "This is a test email sent from SSIS Script Task using Gmail."
 
-        ' Send email
-        smtp.Send(mail)
+            ' Configure SMTP client
+            Dim smtp As New SmtpClient(smtpServer, smtpPort)
+            smtp.EnableSsl = True
+            smtp.Credentials = New NetworkCredential(smtpUsername, smtpPassword)
+            smtp.DeliveryMethod = SmtpDeliveryMethod.Network
 
-        Dts.TaskResult = ScriptResults.Success
+            ' Create email
+            Dim mail As New MailMessage()
+            mail.From = New MailAddress(fromAddress)
+            mail.To.Add(toAddress)
+            mail.Subject = subject
+            mail.Body = body
+            mail.IsBodyHtml = False
 
-    Catch ex As Exception
-        Dts.Events.FireError(0, "SMTP Email Error", ex.Message, "", 0)
-        Dts.TaskResult = ScriptResults.Failure
-    End Try
+            ' Send email
+            smtp.Send(mail)
+
+            Dts.TaskResult = ScriptResults.Success
+
+        Catch ex As Exception
+            ' Log any error inside SSIS
+            Dts.Events.FireError(0, "SMTP Email Error", ex.Message, "", 0)
+            Dts.TaskResult = ScriptResults.Failure
+        End Try
+    End Sub
+
+#Region "ScriptResults declaration"
+    Enum ScriptResults
+        Success = Microsoft.SqlServer.Dts.Runtime.DTSExecResult.Success
+        Failure = Microsoft.SqlServer.Dts.Runtime.DTSExecResult.Failure
+    End Enum
+#End Region
+
+End Class
