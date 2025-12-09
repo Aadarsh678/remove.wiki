@@ -1,69 +1,58 @@
-Imports System
-Imports System.Net
-Imports System.Net.Mail
-Imports Microsoft.SqlServer.Dts.Runtime
+CREATE TABLE stg_customers (
+  customer_id INT,
+  first_name VARCHAR(100),
+  last_name VARCHAR(100),
+  email VARCHAR(255),
+  city VARCHAR(100),
+  updated_at DATETIME2,
+  loaded_file_name VARCHAR(255),
+  LoadedDateTime DATETIME2 
+);
+ 
+CREATE TABLE stg_products (
+  product_id INT ,
+  name VARCHAR(255),
+  category VARCHAR(100),
+  price INT,	
+  Updatedat DATETIME2
+  load_file_name VARCHAR(255),
+  LoadedDateTime DATETIME2 
+);
+ 
+CREATE TABLE stg_sales (
+  sale_id BIGINT,
+  product_id INT,
+  customer_id INT,
+  qty INT,
+  Price INT,
+  Total_amt BIGINT,
+  sale_date DATE,
+  load_file_name VARCHAR(255),
+  LoadedDateTime DATETIME2 
+);
 
-<Microsoft.SqlServer.Dts.Tasks.ScriptTask.SSISScriptTaskEntryPointAttribute()> _
-<System.CLSCompliantAttribute(False)> _
-Partial Public Class ScriptMain
-    Inherits Microsoft.SqlServer.Dts.Tasks.ScriptTask.VSTARTScriptObjectModelBase
+here give proper csv file
+i want csv for 3 days with file format product_yearmonthday,customer_yearmonthday,sales_yearmonthday
+sales file should be of type append lets say we have 100 sales yesterday you give me 100 sales record file for yesterday and if today is 120 sales
+you give me yesterday 100 sales and append todays 120 sales below it and same for nex day
+for customer and product you give me same with slight variation for scd2 implementation
 
-    Public Sub Main()
-        Try
-            ' -----------------------------
-            ' READ VARIABLES FROM SSIS
-            ' -----------------------------
-            Dim smtpServer As String = Dts.Variables("User::SMTPServer").Value.ToString()
-            Dim smtpPort As Integer = CInt(Dts.Variables("User::SMTPPort").Value)
-            Dim smtpUsername As String = Dts.Variables("User::SMTPUsername").Value.ToString()
-            Dim smtpPassword As String = Dts.Variables("User::SMTPPassword").Value.ToString()
-            Dim fromAddress As String = Dts.Variables("User::From").Value.ToString()
-            Dim toAddress As String = Dts.Variables("User::To").Value.ToString()
-            Dim subject As String = Dts.Variables("User::Subject").Value.ToString()
-            Dim body As String = Dts.Variables("User::MessageBody").Value.ToString()
+prices should be in usd
+give proper names for customer and product all real details of real world nothing should be fake
 
-            ' -----------------------------
-            ' CONFIGURE SMTP CLIENT
-            ' -----------------------------
-            Dim smtp As New SmtpClient(smtpServer, smtpPort)
-            smtp.EnableSsl = True
-            smtp.Credentials = New NetworkCredential(smtpUsername, smtpPassword)
-            smtp.DeliveryMethod = SmtpDeliveryMethod.Network
+day should be 2025 dec 7 2025 dec 8 2025 dec 9
 
-            ' -----------------------------
-            ' CREATE EMAIL MESSAGE
-            ' -----------------------------
-            Dim mail As New MailMessage()
-            mail.From = New MailAddress(fromAddress)
-            mail.To.Add(toAddress)
-            mail.Subject = subject
-            mail.Body = body
-            mail.IsBodyHtml = False
+id for product should start from 1000 (20 product)
+for customer 100 (10 customer)
+first day sales 100
+second 120
+thied 101
 
-            ' -----------------------------
-            ' SEND EMAIL
-            ' -----------------------------
-            smtp.Send(mail)
 
-            ' -----------------------------
-            ' SUCCESS
-            ' -----------------------------
-            Dts.TaskResult = ScriptResults.Success
 
-        Catch ex As Exception
-            ' -----------------------------
-            ' FAILURE HANDLING
-            ' -----------------------------
-            Dts.Events.FireError(0, "SMTP Email Error", ex.Message, "", 0)
-            Dts.TaskResult = ScriptResults.Failure
-        End Try
-    End Sub
 
-#Region "ScriptResults declaration"
-    Enum ScriptResults
-        Success = Microsoft.SqlServer.Dts.Runtime.DTSExecResult.Success
-        Failure = Microsoft.SqlServer.Dts.Runtime.DTSExecResult.Failure
-    End Enum
-#End Region
 
-End Class
+
+
+
+ 
